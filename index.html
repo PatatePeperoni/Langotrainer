@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LangoTrainer" />
+  <meta name="theme-color" content="#0f1116" />
+  <title>LangoTrainer</title>
+  <style>
+    :root {
+      --bg: #0f1116;
+      --fg: #e6e6e6;
+      --muted: #9aa0a6;
+      --acc: #7aa2f7;
+      --card: #151823;
+      --border: #24283b;
+      --ok: #86efac;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+      color: var(--fg); background: radial-gradient(1200px 600px at 80% -10%, #1a1f2e, var(--bg));
+    }
+    header { padding: 16px 20px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: rgba(15,17,22,0.9); backdrop-filter: blur(6px); z-index: 5;}
+    header h1 { margin: 0; font-size: 20px; letter-spacing: .2px; }
+    main { display: grid; grid-template-columns: 1fr; gap: 16px; padding: 16px; }
+    .panel {
+      background: linear-gradient(180deg, rgba(33,38,53,.75), rgba(21,24,35,.75));
+      border: 1px solid var(--border); border-radius: 14px; padding: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.25);
+    }
+    .panel h2 { margin: 0 0 10px; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+    .grid { display: grid; gap: 12px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+    label, .field { display: block; }
+    input[type="file"], input[type="number"], select, button, input[type="range"] {
+      width: 100%; background: #0d1220; color: var(--fg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; font: inherit;
+    }
+    input[type="range"] { padding: 10px 0; height: 42px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; user-select: none; touch-action: manipulation; }
+    .btn.primary { background: linear-gradient(180deg, #2b3550, #1d253b); border-color: #2b3550; }
+    .btn.ghost { background: #0d1220; }
+    .btn-lg { font-size: 16px; padding: 12px 16px; border-radius: 12px; }
+    .controls { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; align-items: center; }
+    @media (max-width: 700px) {
+      .controls { grid-template-columns: repeat(2, 1fr); }
+    }
+    .pill { font-size: 13px; color: var(--muted); background: #0b0f19; border: 1px solid var(--border); padding: 6px 8px; border-radius: 999px; text-align: center; }
+    .wave-wrap { position: relative; height: 200px; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: #0a0f1a; }
+    @media (max-width: 600px) { .wave-wrap { height: 160px; } }
+    canvas { display: block; width: 100%; height: 100%; }
+    .progress { height: 8px; background: #0d1220; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .progress > span { display: block; height: 100%; background: linear-gradient(90deg, var(--ok), #60a5fa); width: 0%; }
+    .list { max-height: 360px; overflow: auto; border: 1px dashed var(--border); border-radius: 12px; padding: 6px; background: #0d1220; }
+    .item { padding: 10px; border-radius: 10px; cursor: pointer; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
+    .item:hover { background: rgba(122,162,247,.08); }
+    .item.active { outline: 1px solid var(--acc); background: rgba(122,162,247,.12); }
+    .kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; background: #0b0f19; border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; font-size: 12px;}
+    details summary { cursor: pointer; }
+    .mini { display:flex; gap:8px; flex-wrap:wrap; }
+
+    /* --- Modalità concentrazione --- */
+    .focus-bar {
+      display:flex; align-items:center; flex-wrap:wrap; gap:12px;
+      padding:12px; border:1px solid var(--border); border-radius:12px;
+      background:#0b0f19;
+    }
+    .focus-bar.on { border-color: var(--acc); box-shadow: 0 0 0 1px rgba(122,162,247,.35) inset; }
+    .switch { position:relative; display:inline-flex; align-items:center; gap:10px; cursor:pointer; user-select:none; }
+    .switch input { position:absolute; opacity:0; width:0; height:0; }
+    .track { width:46px; height:26px; border-radius:999px; background:#1b2030; border:1px solid var(--border); transition:background .15s, border-color .15s; flex:0 0 auto; }
+    .track::after { content:""; display:block; width:20px; height:20px; border-radius:50%; background:var(--muted); margin:2px; transition:transform .15s, background .15s; }
+    .switch input:checked + .track { background:#21345a; border-color:var(--acc); }
+    .switch input:checked + .track::after { transform:translateX(20px); background:var(--ok); }
+    .switch input:focus-visible + .track { outline:2px solid var(--acc); outline-offset:2px; }
+    .focus-opt { display:flex; align-items:center; gap:8px; font-size:14px; color:var(--fg); }
+    .focus-opt select, .focus-opt input[type="number"] { width:auto; min-width:84px; padding:8px 10px; }
+    .focus-bar[data-enabled="false"] .focus-opt { opacity:.45; pointer-events:none; }
+    .stepwrap { display:flex; align-items:center; gap:6px; }
+    .stepbtn { width:38px; padding:8px 0; }
+
+    /* --- Banner ripristino --- */
+    .restore {
+      display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+      padding:12px 14px; border:1px solid var(--acc); border-radius:12px;
+      background:linear-gradient(180deg, rgba(122,162,247,.12), rgba(122,162,247,.04));
+    }
+    .restore .grow { flex:1 1 auto; min-width:160px; }
+    .restore small { color:var(--muted); }
+    .hidden { display:none !important; }
+    @media (prefers-reduced-motion: reduce){ .track, .track::after { transition:none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>LangoTrainer</h1>
+  </header>
+
+  <main>
+    <div class="panel restore hidden" id="restoreBar">
+      <div class="grow">
+        <strong>Riprendi l'ultima sessione</strong><br>
+        <small id="restoreName">—</small>
+      </div>
+      <button class="btn btn-lg primary" id="restoreBtn">Riprendi</button>
+      <button class="btn btn-lg ghost" id="restoreDismiss">Ignora</button>
+    </div>
+
+    <!-- RIGA 1: Audio & Segmenti -->
+    <section class="panel" id="left">
+      <h2>Audio & Segmenti</h2>
+      <div class="grid">
+        <label class="field">Audio (mp3, m4a, wav, ogg)
+          <input type="file" id="audioFile" accept=".mp3,.m4a,.aac,.wav,.aiff,.aif,.caf,.ogg,.oga,.opus,.flac,audio/x-m4a,audio/mp4,audio/aac,audio/mpeg,audio/wav,audio/*">
+          <small id="iosHint" style="display:none; color:var(--muted); margin-top:6px">Su iPhone usa <strong>Sfoglia</strong> e scegli un file da <em>File/iCloud Drive</em>. Formati più sicuri: <strong>mp3, m4a, wav</strong> (ogg/opus/flac potrebbero non essere leggibili da Safari).</small>
+        </label>
+        <div class="row">
+          <button class="btn btn-lg primary" id="analyzeBtn">Segmenta / Ricalcola</button>
+          <div class="pill" id="analyzeInfo">Carica un file audio…</div>
+        </div>
+        <div class="row">
+          <label style="display:flex; align-items:center; gap:10px">Sensibilità tagli (meno ⇠⇢ più)
+            <input type="range" id="sensitivity" min="0" max="100" value="60">
+          </label>
+          <div class="pill" id="sensLabel">Medio (60)</div>
+        </div>
+
+        <details>
+          <summary><strong>Parametri avanzati</strong></summary>
+          <div class="row" style="margin-top:10px">
+            <label>Soglia silenzio (dB)
+              <input type="number" id="threshDb" value="-35" step="1">
+            </label>
+            <label>Silenzio minimo (ms)
+              <input type="number" id="minSilMs" value="300" step="10">
+            </label>
+            <label>Lunghezza min. (ms)
+              <input type="number" id="minLenMs" value="900" step="50">
+            </label>
+            <label>Lunghezza max (ms)
+              <input type="number" id="maxLenMs" value="6000" step="50">
+            </label>
+            <label>Unisci pause brevi
+              <select id="bridgeShort">
+                <option value="true" selected>Sì</option>
+                <option value="false">No</option>
+              </select>
+            </label>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- RIGA 2: Riproduzione -->
+    <section class="panel" id="right">
+      <h2>Riproduzione</h2>
+      <div class="grid">
+        <div class="wave-wrap"><canvas id="wave"></canvas></div>
+        <div class="controls">
+          <button id="playPause" class="btn btn-lg primary">▶︎/❚❚</button>
+          <button id="stopBtn" class="btn btn-lg ghost">■</button>
+          <button id="prevChunk" class="btn btn-lg ghost">◀︎ Prec (←)</button>
+          <button id="nextChunk" class="btn btn-lg ghost">Succ (→) ▶︎</button>
+          <label style="display:flex; align-items:center; gap:10px">Velocità
+            <input type="range" id="speed" min="0.5" max="1.0" step="0.01" value="1.0">
+          </label>
+          <div class="pill nowrap" id="timeLabel">00:00.000 / 00:00.000</div>
+        </div>
+        <div class="progress"><span id="progressBar"></span></div>
+
+        <div class="focus-bar" id="focusBar" data-enabled="false">
+          <label class="switch">
+            <input type="checkbox" id="focusToggle">
+            <span class="track"></span>
+            <strong>🎯 Concentrazione</strong>
+          </label>
+          <div class="focus-opt">Ripetizioni
+            <div class="stepwrap">
+              <button class="btn ghost stepbtn" id="repMinus" title="Meno ripetizioni">−</button>
+              <select id="focusReps" title="Quante volte ripetere il segmento">
+                <option value="1">1×</option>
+                <option value="2" selected>2×</option>
+                <option value="3">3×</option>
+                <option value="5">5×</option>
+                <option value="Infinity">∞</option>
+              </select>
+              <button class="btn ghost stepbtn" id="repPlus" title="Più ripetizioni">+</button>
+            </div>
+          </div>
+          <label class="focus-opt">Pausa (s)
+            <input type="number" id="focusGap" min="0" max="20" step="0.5" value="1.5" title="Pausa tra una ripetizione e l'altra, per ripetere ad alta voce">
+          </label>
+          <label class="focus-opt"><input type="checkbox" id="focusAdvance"> Avanza da solo</label>
+        </div>
+
+        <div class="mini">
+          <button id="mergePrev" class="btn btn-lg ghost">Unisci con prec.</button>
+          <button id="mergeNext" class="btn btn-lg ghost">Unisci con succ.</button>
+          <button id="splitHere" class="btn btn-lg ghost">Dividi al cursore</button>
+          <div class="pill">Suggerimento: <span class="kbd">doppio clic</span> sulla waveform per rimuovere/aggiungere un taglio.</div>
+        </div>
+      </div>
+
+      <div class="grid" style="margin-top:12px">
+        <h2>Segmenti</h2>
+        <div class="list" id="segments"></div>
+      </div>
+    </section>
+  </main>
+
+  <audio id="audio" preload="metadata" class="hidden" controls></audio>
+
+  <script>
+    // Utility
+    const $ = sel => document.querySelector(sel);
+    const $$ = sel => Array.from(document.querySelectorAll(sel));
+    const formatTime = s => {
+      if (!isFinite(s)) s = 0;
+      const m = Math.floor(s / 60);
+      const ms = Math.floor((s - Math.floor(s)) * 1000);
+      const sec = Math.floor(s % 60);
+      return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')+'.'+String(ms).padStart(3,'0');
+    };
+    const clamp = (x,a,b)=>Math.max(a,Math.min(b,x));
+    const lerp = (a,b,t)=>a+(b-a)*t;
+    const percentile = (arr, p)=>{
+      if (!arr.length) return 0;
+      const idx = Math.min(arr.length-1, Math.max(0, Math.floor((p/100)*arr.length)));
+      const sorted = [...arr].sort((a,b)=>a-b);
+      return sorted[idx];
+    };
+    function debounce(fn, ms=300){ let t; return (...args)=>{ clearTimeout(t); t=setTimeout(()=>fn(...args), ms); }; }
+
+    // State
+    const state = {
+      audioUrl: null,
+      decoded: null,
+      peaks: null,
+      chunks: [], // speech-only segments {start,end}
+      activeChunkIndex: 0,
+      params: { threshDb:-35, minSilMs:300, minLenMs:900, maxLenMs:6000, bridgeShort:true },
+      sensitivity: 60,
+      vad: { frameMs: 10, startHangMs: 40, endHangMs: 120, gapMergeMs: 220, thrScale: 2.0 }
+    };
+
+    // Modalità concentrazione
+    const focus = {
+      on: false,
+      reps: 2,
+      gapMs: 1500,
+      autoAdvance: false,
+      _left: 0,        // ripetizioni rimanenti
+      _waiting: false, // in pausa tra ripetizioni
+      _resumeAt: 0     // timestamp (ms) di ripresa
+    };
+
+    const audio = $("#audio");
+    // Mantieni l'intonazione quando rallenti (utile per le lingue)
+    audio.preservesPitch = true;
+    audio.mozPreservesPitch = true;
+    audio.webkitPreservesPitch = true;
+    let audioCtx = null;
+
+    const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (isIOS) { const h = $("#iosHint"); if (h) h.style.display = "block"; }
+
+    const wave = $("#wave");
+    const wctx = wave.getContext("2d");
+
+    function initAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = audioCtx.createMediaElementSource(audio);
+        src.connect(audioCtx.destination);
+      }
+    }
+
+    // File loading
+    async function loadAudioBlob(blob, fileName, restore){
+      if (state.audioUrl) URL.revokeObjectURL(state.audioUrl);
+      state.audioUrl = URL.createObjectURL(blob);
+      audio.src = state.audioUrl;
+      audio.load();
+      initAudioCtx();
+      if (audioCtx && audioCtx.state === 'suspended') { audioCtx.resume(); }
+      state._fileBlob = blob;
+      currentFileName = fileName || "audio";
+
+      state.chunks = (restore && restore.chunks && restore.chunks.length) ? restore.chunks : [];
+      state.activeChunkIndex = (restore && restore.activeChunkIndex) || 0;
+
+      let decoded = false;
+      try {
+        const arr = await blob.arrayBuffer();
+        const abuf = await audioCtx.decodeAudioData(arr.slice(0));
+        state.decoded = abuf;
+        computePeaks(abuf);
+        decoded = true;
+        $("#analyzeInfo").textContent = state.chunks.length
+          ? `Sessione ripristinata · ${state.chunks.length} segmenti · ${formatTime(abuf.duration)}`
+          : "Audio caricato. Durata: " + formatTime(abuf.duration);
+      } catch (err) {
+        $("#analyzeInfo").textContent = "Caricato, ma analisi non disponibile per questo formato. La riproduzione potrebbe comunque funzionare.";
+      }
+
+      if (!state.chunks.length && decoded && !restore) {
+        runSegmentation();            // auto-segmenta al primo caricamento
+      } else {
+        renderSegments(); drawWave();
+      }
+      saveSession();
+    }
+
+    $("#audioFile").addEventListener("change", async (e)=>{
+      const file = e.target.files?.[0]; if (!file) return;
+      hideRestore();
+      await loadAudioBlob(file, file.name);
+    });
+
+    // Sensibilità -> mappa sui parametri VAD
+    function applySensitivity(s){ // 0..100
+      state.sensitivity = s;
+      const t = s/100;
+      // Soglia più vicina al rumore quando t alto => più tagli
+      state.vad.thrScale   = lerp(3.0, 1.3, t);     // moltiplicatore sopra il rumore di fondo
+      state.vad.startHangMs= Math.round(lerp(80, 20, t));  // frames di conferma inizio
+      state.vad.endHangMs  = Math.round(lerp(200, 70, t)); // frames di conferma fine
+      state.vad.gapMergeMs = Math.round(lerp(350, 120, t)); // unisci pause brevi
+      // Segment length constraints
+      state.params.minLenMs= Math.round(lerp(1400, 600, t));
+      state.params.minSilMs= Math.round(lerp(450, 120, t));
+      $("#minLenMs").value = state.params.minLenMs;
+      $("#minSilMs").value = state.params.minSilMs;
+      $("#sensLabel").textContent = (s<33? "Morbido ("+s+")" : s<66? "Medio ("+s+")" : "Netto ("+s+")");
+    }
+    const resegment = debounce(()=>{ if(state.decoded){ runSegmentation(); } }, 250);
+    $("#sensitivity").addEventListener("input", (e)=>{ applySensitivity(Number(e.target.value)); resegment(); savePrefs(); });
+
+    // Params bindings (avanzati)
+    ["threshDb","minSilMs","minLenMs","maxLenMs","bridgeShort"].forEach(id=>{
+      const el = $("#"+id);
+      const update = ()=>{
+        const v = el.type==="number" ? Number(el.value) : (el.value==="true");
+        state.params[id==="threshDb"?"threshDb":id] = v;
+      };
+      el.addEventListener("input", update);
+      el.addEventListener("change", update);
+    });
+
+    // Segmentation
+    $("#analyzeBtn").addEventListener("click", ()=> runSegmentation());
+
+    function runSegmentation(){
+      if (!state.decoded) { $("#analyzeInfo").textContent = "Carica prima un file audio."; return; }
+      const t0 = performance.now();
+      const chunks = segmentSpeechAdaptive(state.decoded, state.params, state.vad);
+      state.chunks = chunks;
+      state.activeChunkIndex = 0;
+      const dt = performance.now() - t0;
+      $("#analyzeInfo").textContent = `Segmenti: ${chunks.length} (in ${(dt|0)} ms)`;
+      renderSegments();
+      drawWave();
+      saveSession();
+    }
+
+    // Waveform drawing
+    function computePeaks(abuf, pixels = 2000) {
+      const ch0 = abuf.getChannelData(0);
+      const ch1 = abuf.numberOfChannels>1 ? abuf.getChannelData(1) : null;
+      const len = ch0.length;
+      const step = Math.ceil(len / pixels);
+      const peaks = new Float32Array(pixels*2);
+      for (let i=0;i<pixels;i++) {
+        const start = i*step;
+        let min=1, max=-1;
+        for (let j=0;j<step && (start+j)<len;j++) {
+          const x0 = ch0[start+j];
+          const x1 = ch1 ? ch1[start+j] : 0;
+          const x = ch1 ? 0.5*(x0+x1) : x0;
+          if (x<min) min=x; if (x>max) max=x;
+        }
+        peaks[i*2] = min; peaks[i*2+1]=max;
+      }
+      state.peaks = {peaks, pixels, duration: abuf.duration};
+    }
+
+    function drawWave() {
+      const cssW = wave.clientWidth | 0;
+      const cssH = wave.clientHeight | 0;
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      if (wave.width!==cssW*dpr || wave.height!==cssH*dpr) {
+        wave.width = cssW*dpr; wave.height = cssH*dpr;
+      }
+      // reset transform each draw
+      wctx.setTransform(dpr,0,0,dpr,0,0);
+      wctx.clearRect(0,0,cssW,cssH);
+      // bg
+      wctx.fillStyle = "#0b0f19";
+      wctx.fillRect(0,0,cssW,cssH);
+
+      // peaks
+      if (state.peaks) {
+        const {peaks, pixels} = state.peaks;
+        const scale = pixels / cssW;
+        wctx.lineWidth = 1;
+        wctx.strokeStyle = "rgba(255,255,255,.75)";
+        wctx.beginPath();
+        for (let x=0; x<cssW; x++) {
+          const i = Math.floor(x*scale)*2;
+          const min = peaks[i], max = peaks[i+1];
+          const y1 = (1 - (max+1)/2) * cssH;
+          const y2 = (1 - (min+1)/2) * cssH;
+          wctx.moveTo(x, y1);
+          wctx.lineTo(x, y2);
+        }
+        wctx.stroke();
+      }
+
+      // segments and markers
+      if (state.chunks && state.chunks.length>0 && audio.duration) {
+        const dur = audio.duration;
+        wctx.fillStyle = "rgba(122,162,247,.35)";
+        state.chunks.forEach(seg=>{
+          const x1 = (seg.start/dur)*cssW;
+          const x2 = (seg.end/dur)*cssW;
+          wctx.fillRect(x1, 0, Math.max(1, x2-x1), 4);
+          wctx.fillRect(x1, cssH-4, Math.max(1, x2-x1), 4);
+        });
+        wctx.lineWidth = 1;
+        wctx.strokeStyle = "rgba(122,162,247,.85)";
+        state.chunks.forEach((seg, i)=>{
+          if (i===0 && seg.start<=0.005) return;
+          const x = (seg.start/dur)*cssW | 0;
+          wctx.beginPath(); wctx.moveTo(x, 0); wctx.lineTo(x, cssH); wctx.stroke();
+        });
+        const endX = cssW - 1; wctx.beginPath(); wctx.moveTo(endX, 0); wctx.lineTo(endX, cssH); wctx.stroke();
+      }
+
+      // current segment highlight
+      if (state.chunks.length && audio.duration) {
+        const seg = state.chunks[state.activeChunkIndex];
+        if (seg) {
+          const dur = audio.duration;
+          const x1 = (seg.start/dur)*cssW;
+          const x2 = (seg.end/dur)*cssW;
+          wctx.fillStyle = "rgba(122,162,247,.12)";
+          wctx.fillRect(x1, 0, Math.max(1, x2-x1), cssH);
+        }
+      }
+
+      // playhead
+      const t = audio.currentTime || 0;
+      const x = audio.duration ? (t / audio.duration) * cssW : 0;
+      wctx.strokeStyle = "#86efac";
+      wctx.lineWidth = 2;
+      wctx.beginPath();
+      wctx.moveTo(x,0); wctx.lineTo(x,cssH);
+      wctx.stroke();
+    }
+
+    // Click waveform: start from containing segment start
+    wave.addEventListener("click", (e)=>{
+      if (!audio.duration) return;
+      const rect = wave.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const t = (x / rect.width) * audio.duration;
+      if (state.chunks.length) {
+        const idx = findSegmentIndexAtTime(t);
+        if (idx !== -1) {
+          state.activeChunkIndex = idx;
+          jumpToChunk(idx, true);
+          return;
+        }
+      }
+      audio.currentTime = t;
+      if (audio.paused) audio.play();
+    });
+
+    // Double click: toggle cut (remove near boundary, otherwise split)
+    wave.addEventListener("dblclick", (e)=>{
+      if (!audio.duration || !state.chunks.length) return;
+      const rect = wave.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const t = (x / rect.width) * audio.duration;
+      const tol = 0.2; // secondi
+      // cerca confine vicino
+      let boundaryIndex = -1;
+      for (let i=1;i<state.chunks.length;i++){
+        const b = state.chunks[i].start;
+        if (Math.abs(b - t) <= tol) { boundaryIndex = i; break; }
+      }
+      if (boundaryIndex !== -1) {
+        // MERGE
+        const prev = state.chunks[boundaryIndex-1];
+        const cur = state.chunks[boundaryIndex];
+        prev.end = cur.end;
+        state.chunks.splice(boundaryIndex,1);
+        state.activeChunkIndex = boundaryIndex-1;
+        renderSegments(); drawWave();
+        return;
+      }
+      // SPLIT nel segmento corrente
+      const idx = findSegmentIndexAtTime(t);
+      if (idx !== -1) splitAtTime(idx, t);
+    });
+
+    function splitAtTime(idx, t){
+      const seg = state.chunks[idx];
+      const margin = 0.05; // 50ms per evitare bordi
+      if (!seg) return;
+      const tt = Math.max(seg.start+margin, Math.min(seg.end-margin, t));
+      if (tt <= seg.start || tt >= seg.end) return;
+      const left = {start: seg.start, end: tt};
+      const right = {start: tt, end: seg.end};
+      state.chunks.splice(idx, 1, left, right);
+      state.activeChunkIndex = idx;
+      renderSegments(); drawWave();
+    }
+
+    function findSegmentIndexAtTime(t) {
+      for (let i=0; i<state.chunks.length; i++) {
+        const seg = state.chunks[i];
+        if (t >= seg.start && t < seg.end) return i;
+      }
+      return -1;
+    }
+
+    // --- VAD adattiva ---
+    function segmentSpeechAdaptive(abuf, params, vadCfg) {
+      const {minLenMs, maxLenMs} = params;
+      const {frameMs, startHangMs, endHangMs, gapMergeMs, thrScale} = vadCfg;
+      const sr = abuf.sampleRate;
+      const ch0 = abuf.getChannelData(0);
+      const ch1 = abuf.numberOfChannels>1 ? abuf.getChannelData(1) : null;
+      const n = ch0.length;
+      const frame = Math.max(1, Math.floor((frameMs/1000)*sr));
+      const startHang = Math.max(1, Math.floor(startHangMs/frameMs));
+      const endHang = Math.max(1, Math.floor(endHangMs/frameMs));
+      const maxLen = Math.floor((maxLenMs/1000)*sr);
+      const minLen = Math.floor((minLenMs/1000)*sr);
+
+      // Short-time RMS
+      const rms = [];
+      for (let i=0;i<n;i+=frame){
+        let sum=0, c=0;
+        for (let k=0;k<frame && (i+k)<n;k++){
+          const x0 = ch0[i+k];
+          const x1 = ch1 ? ch1[i+k] : 0;
+          const x = ch1 ? 0.5*(x0+x1) : x0;
+          sum += x*x; c++;
+        }
+        rms.push(Math.sqrt(sum/Math.max(1,c)));
+      }
+      // Stima rumore di fondo (20° percentile)
+      const noise = percentile(rms, 20);
+      const thr = noise * thrScale;
+
+      // VAD con isteresi/hangover
+      let speaking = false, speakCount=0, silenceCount=0;
+      let segStart = -1;
+      const segs = [];
+      for (let f=0; f<rms.length; f++){
+        const v = rms[f] > thr;
+        if (v){
+          speakCount++; silenceCount = 0;
+          if (!speaking && speakCount >= startHang){
+            speaking = true;
+            segStart = f*frame;
+          }
+        } else {
+          silenceCount++; speakCount = 0;
+          if (speaking && silenceCount >= endHang){
+            const end = f*frame;
+            if ((end - segStart) >= minLen){
+              segs.push({start: segStart/sr, end: end/sr});
+            }
+            speaking = false; segStart = -1;
+          }
+        }
+        // taglio forzato se troppo lungo
+        if (speaking && ((f*frame - segStart) >= maxLen)){
+          const end = f*frame;
+          segs.push({start: segStart/sr, end: end/sr});
+          speaking = false; segStart = -1;
+        }
+      }
+      if (speaking){
+        const end = n;
+        if ((end - segStart) >= minLen){
+          segs.push({start: segStart/sr, end: end/sr});
+        }
+      }
+
+      // Merge gap brevi
+      const merged = [];
+      const gapSamp = Math.floor((gapMergeMs/1000)*sr);
+      for (let i=0;i<segs.length;i++){
+        if (!merged.length){ merged.push({...segs[i]}); continue; }
+        const prev = merged[merged.length-1];
+        const gap = (segs[i].start - prev.end) * sr;
+        if (gap >= 0 && gap <= gapSamp){
+          prev.end = segs[i].end;
+        } else {
+          merged.push({...segs[i]});
+        }
+      }
+      // Filtro segmenti troppo corti (200ms)
+      return merged.filter(s => (s.end - s.start) >= 0.2);
+    }
+
+    // Segments UI
+    function renderSegments() {
+      const wrap = $("#segments");
+      wrap.innerHTML = "";
+      state.chunks.forEach((seg, idx)=>{
+        const div = document.createElement("div");
+        div.className = "item" + (idx===state.activeChunkIndex ? " active" : "");
+        const badge = document.createElement("span");
+        badge.className = "pill";
+        badge.textContent = "#"+(idx+1);
+        const title = document.createElement("div");
+        title.textContent = formatTime(seg.start)+" – "+formatTime(seg.end);
+        const dur = document.createElement("span");
+        dur.className = "pill";
+        dur.textContent = formatTime(seg.end - seg.start);
+        div.append(badge, title, dur);
+        div.addEventListener("click", ()=>{
+          state.activeChunkIndex = idx;
+          jumpToChunk(idx, true);
+        });
+        wrap.appendChild(div);
+      });
+      $("#mergePrev").disabled = state.activeChunkIndex <= 0;
+      $("#mergeNext").disabled = state.activeChunkIndex >= state.chunks.length-1;
+      saveSession();
+    }
+
+    function jumpToChunk(idx, play=false) {
+      const seg = state.chunks[idx];
+      if (!seg) return;
+      if (focus.on) { beginSegment(idx, play); return; }
+      audio.currentTime = seg.start + 0.01;
+      if (play && audio.paused) audio.play();
+      state.activeChunkIndex = idx;
+      renderSegments(); drawWave();
+    }
+
+    // Avvia un segmento dall'inizio, riarmando le ripetizioni (concentrazione)
+    function beginSegment(idx, play){
+      const seg = state.chunks[idx];
+      if (!seg) return;
+      state.activeChunkIndex = idx;
+      focus._waiting = false;
+      focus._left = (focus.reps === Infinity) ? Infinity : focus.reps;
+      audio.currentTime = seg.start + 0.005;
+      if (play) {
+        initAudioCtx();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        audio.play();
+      }
+      renderSegments(); drawWave();
+    }
+
+    // Prev like standard players: restart current first
+    function prevLikePlayer() {
+      if (!state.chunks.length) return;
+      if (focus.on) {
+        const i = clamp(state.activeChunkIndex-1, 0, state.chunks.length-1);
+        beginSegment(i, true);
+        return;
+      }
+      const seg = state.chunks[state.activeChunkIndex];
+      const threshold = 0.75; // s
+      if (audio.currentTime - seg.start > threshold) {
+        audio.currentTime = seg.start + 0.01;
+        if (audio.paused) audio.play();
+      } else {
+        state.activeChunkIndex = clamp(state.activeChunkIndex-1, 0, state.chunks.length-1);
+        jumpToChunk(state.activeChunkIndex, true);
+      }
+    }
+
+    $("#prevChunk").addEventListener("click", prevLikePlayer);
+    $("#nextChunk").addEventListener("click", ()=>{
+      state.activeChunkIndex = clamp(state.activeChunkIndex+1, 0, state.chunks.length-1);
+      jumpToChunk(state.activeChunkIndex, true);
+    });
+
+    // Manual edit buttons
+    $("#mergePrev").addEventListener("click", ()=>{
+      const i = state.activeChunkIndex;
+      if (i <= 0) return;
+      state.chunks[i-1].end = state.chunks[i].end;
+      state.chunks.splice(i,1);
+      state.activeChunkIndex = i-1;
+      renderSegments(); drawWave();
+    });
+    $("#mergeNext").addEventListener("click", ()=>{
+      const i = state.activeChunkIndex;
+      if (i >= state.chunks.length-1) return;
+      state.chunks[i].end = state.chunks[i+1].end;
+      state.chunks.splice(i+1,1);
+      renderSegments(); drawWave();
+    });
+    $("#splitHere").addEventListener("click", ()=>{
+      const t = audio.currentTime + 0.0005; // leggero offset
+      const idx = findSegmentIndexAtTime(t);
+      if (idx !== -1) splitAtTime(idx, t);
+    });
+
+    // Playback controls
+    $("#playPause").addEventListener("click", ()=>{
+      if (audio.paused) {
+        initAudioCtx();
+        if (audioCtx?.state==='suspended') audioCtx.resume();
+        if (focus.on && state.chunks.length) {
+          const seg = state.chunks[state.activeChunkIndex];
+          const inside = seg && audio.currentTime >= seg.start && audio.currentTime < seg.end - 0.012;
+          if (!inside || focus._left <= 0) { beginSegment(state.activeChunkIndex, true); return; }
+        }
+        audio.play();
+      } else {
+        audio.pause();
+      }
+    });
+    $("#stopBtn").addEventListener("click", ()=>{ audio.pause(); audio.currentTime = 0; });
+    $("#speed").addEventListener("input", (e)=>{
+      audio.playbackRate = Number(e.target.value);
+      savePrefs();
+    });
+
+    // Aggiornamento etichetta tempo / progress
+    function updateTimeUI(){
+      $("#timeLabel").textContent = formatTime(audio.currentTime)+" / "+formatTime(audio.duration||0);
+      const p = (audio.duration? (audio.currentTime/audio.duration)*100 : 0);
+      $("#progressBar").style.width = p.toFixed(2)+"%";
+    }
+
+    // Loop di rendering attivo solo quando serve (niente rAF a vuoto = meno batteria)
+    let rafId = null;
+    function frame(){
+      monitorFocus();
+      updateTimeUI();
+      drawWave();
+      if (!audio.paused || focus._waiting) rafId = requestAnimationFrame(frame);
+      else rafId = null;
+    }
+    function startLoop(){ if (rafId === null) rafId = requestAnimationFrame(frame); }
+    audio.addEventListener("play", startLoop);
+    audio.addEventListener("playing", startLoop);
+    audio.addEventListener("pause", ()=>{ updateTimeUI(); drawWave(); });
+    audio.addEventListener("seeked", ()=>{ updateTimeUI(); drawWave(); });
+
+    // Modalità concentrazione: ferma o ripete il segmento attivo
+    const EPS = 0.012;
+    function monitorFocus(){
+      if (!focus.on || !state.chunks.length) return;
+      const seg = state.chunks[state.activeChunkIndex];
+      if (!seg) return;
+
+      // Pausa tra ripetizioni (per ripetere ad alta voce)
+      if (focus._waiting){
+        if (performance.now() >= focus._resumeAt){
+          focus._waiting = false;
+          audio.currentTime = seg.start + 0.005;
+          audio.play();
+        }
+        return;
+      }
+
+      if (audio.paused) return;
+      if (audio.currentTime >= seg.end - EPS){
+        if (focus._left !== Infinity) focus._left -= 1;
+        if (focus._left > 0){
+          if (focus.gapMs > 0){
+            audio.pause();
+            focus._waiting = true;
+            focus._resumeAt = performance.now() + focus.gapMs;
+            startLoop(); // continua a girare durante la pausa
+          } else {
+            audio.currentTime = seg.start + 0.005;
+          }
+        } else {
+          if (focus.autoAdvance && state.activeChunkIndex < state.chunks.length-1){
+            beginSegment(state.activeChunkIndex + 1, true);
+          } else {
+            audio.pause();
+            audio.currentTime = Math.max(seg.start, seg.end - 0.01);
+          }
+        }
+      }
+    }
+
+    // Keyboard
+    window.addEventListener("keydown", (e)=>{
+      if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+      if (e.code === "Space") { e.preventDefault(); $("#playPause").click(); }
+      else if (e.code === "ArrowLeft") { e.preventDefault(); $("#prevChunk").click(); }
+      else if (e.code === "ArrowRight") { e.preventDefault(); $("#nextChunk").click(); }
+      else if (e.code === "ArrowUp") { e.preventDefault(); const s = Math.min(1.0, (audio.playbackRate+0.01)); $("#speed").value = s; $("#speed").dispatchEvent(new Event("input")); }
+      else if (e.code === "ArrowDown") { e.preventDefault(); const s = Math.max(0.5, (audio.playbackRate-0.01)); $("#speed").value = s; $("#speed").dispatchEvent(new Event("input")); }
+      else if (e.code === "Home") { e.preventDefault(); audio.currentTime = 0; }
+      else if (e.code === "End") { e.preventDefault(); audio.currentTime = audio.duration || 0; }
+      else if (e.key === "s" || e.key === "S") { e.preventDefault(); $("#splitHere").click(); } // scorciatoia split
+    });
+
+    // Time label update
+    audio.addEventListener("timeupdate", ()=>{
+      $("#timeLabel").textContent = formatTime(audio.currentTime)+" / "+formatTime(audio.duration||0);
+    });
+    audio.addEventListener("loadedmetadata", ()=>{
+      $("#timeLabel").textContent = formatTime(0)+" / "+formatTime(audio.duration||0);
+      drawWave();
+    });
+    audio.addEventListener("ended", ()=>{
+      if (focus.on) return; // in concentrazione gestiamo noi i confini
+      if (state.chunks.length) {
+        state.activeChunkIndex = clamp(state.activeChunkIndex+1, 0, state.chunks.length-1);
+        jumpToChunk(state.activeChunkIndex, false);
+      }
+    });
+
+    // ===== Modalità concentrazione: controlli =====
+    const focusBar = $("#focusBar");
+    function syncFocusUI(){
+      $("#focusToggle").checked = focus.on;
+      focusBar.classList.toggle("on", focus.on);
+      focusBar.dataset.enabled = focus.on ? "true" : "false";
+      $("#focusReps").value = (focus.reps === Infinity ? "Infinity" : String(focus.reps));
+      $("#focusGap").value = (focus.gapMs/1000);
+      $("#focusAdvance").checked = focus.autoAdvance;
+    }
+    const REP_OPTS = ["1","2","3","5","Infinity"];
+    function setReps(v){
+      focus.reps = (v === "Infinity") ? Infinity : (clamp(parseInt(v,10)||1, 1, 99));
+      if (focus.on && !focus._waiting) focus._left = focus.reps;
+      savePrefs();
+    }
+    $("#focusToggle").addEventListener("change", (e)=>{
+      focus.on = e.target.checked;
+      focus._waiting = false;
+      if (focus.on && state.chunks.length) focus._left = focus.reps; // arma, non parte da solo
+      syncFocusUI(); savePrefs();
+    });
+    $("#focusReps").addEventListener("change", e=> setReps(e.target.value));
+    $("#repPlus").addEventListener("click", ()=>{
+      const i = clamp(REP_OPTS.indexOf($("#focusReps").value)+1, 0, REP_OPTS.length-1);
+      $("#focusReps").value = REP_OPTS[i]; setReps(REP_OPTS[i]);
+    });
+    $("#repMinus").addEventListener("click", ()=>{
+      const i = clamp(REP_OPTS.indexOf($("#focusReps").value)-1, 0, REP_OPTS.length-1);
+      $("#focusReps").value = REP_OPTS[i]; setReps(REP_OPTS[i]);
+    });
+    $("#focusGap").addEventListener("input", e=>{
+      focus.gapMs = Math.max(0, (parseFloat(e.target.value)||0)*1000); savePrefs();
+    });
+    $("#focusAdvance").addEventListener("change", e=>{
+      focus.autoAdvance = e.target.checked; savePrefs();
+    });
+
+    // ===== Preferenze persistenti (localStorage) =====
+    const PREFS_KEY = "langotrainer.prefs.v1";
+    function savePrefs(){
+      try{
+        localStorage.setItem(PREFS_KEY, JSON.stringify({
+          sensitivity: state.sensitivity,
+          speed: audio.playbackRate,
+          focus: { on: focus.on, reps: (focus.reps===Infinity?"Infinity":focus.reps), gapMs: focus.gapMs, autoAdvance: focus.autoAdvance }
+        }));
+      }catch(e){}
+    }
+    function loadPrefs(){
+      try{
+        const p = JSON.parse(localStorage.getItem(PREFS_KEY)||"null");
+        if (!p) return;
+        if (typeof p.sensitivity === "number"){ $("#sensitivity").value = p.sensitivity; applySensitivity(p.sensitivity); }
+        if (typeof p.speed === "number"){ audio.playbackRate = p.speed; $("#speed").value = p.speed; }
+        if (p.focus){
+          focus.on = !!p.focus.on;
+          focus.reps = (p.focus.reps==="Infinity") ? Infinity : (p.focus.reps||2);
+          focus.gapMs = (typeof p.focus.gapMs==="number") ? p.focus.gapMs : 1500;
+          focus.autoAdvance = !!p.focus.autoAdvance;
+        }
+      }catch(e){}
+      syncFocusUI();
+    }
+
+    // ===== Sessione (IndexedDB): file + segmenti =====
+    const DB_NAME = "langotrainer", STORE = "sessions", SESSION_KEY = "last";
+    let currentFileName = null;
+    function idb(){
+      return new Promise((res,rej)=>{
+        const r = indexedDB.open(DB_NAME, 1);
+        r.onupgradeneeded = ()=> r.result.createObjectStore(STORE);
+        r.onsuccess = ()=> res(r.result);
+        r.onerror = ()=> rej(r.error);
+      });
+    }
+    async function idbPut(key,val){
+      try{ const db=await idb(); await new Promise((res,rej)=>{ const tx=db.transaction(STORE,"readwrite"); tx.objectStore(STORE).put(val,key); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); }); }catch(e){}
+    }
+    async function idbGet(key){
+      try{ const db=await idb(); return await new Promise((res,rej)=>{ const tx=db.transaction(STORE,"readonly"); const rq=tx.objectStore(STORE).get(key); rq.onsuccess=()=>res(rq.result); rq.onerror=()=>rej(rq.error); }); }catch(e){ return null; }
+    }
+    const saveSession = debounce(async ()=>{
+      if (!state._fileBlob) return;
+      await idbPut(SESSION_KEY, {
+        name: currentFileName,
+        blob: state._fileBlob,
+        chunks: state.chunks,
+        activeChunkIndex: state.activeChunkIndex,
+        sensitivity: state.sensitivity,
+        params: state.params,
+        savedAt: Date.now()
+      });
+    }, 700);
+
+    function hideRestore(){ $("#restoreBar").classList.add("hidden"); }
+    async function maybeOfferRestore(){
+      const s = await idbGet(SESSION_KEY);
+      if (!s || !s.blob) return;
+      $("#restoreName").textContent = (s.name || "audio") + (s.chunks?.length ? ` · ${s.chunks.length} segmenti` : "");
+      $("#restoreBar").classList.remove("hidden");
+      $("#restoreBtn").onclick = async ()=>{
+        hideRestore();
+        if (typeof s.sensitivity === "number"){ $("#sensitivity").value = s.sensitivity; applySensitivity(s.sensitivity); }
+        if (s.params) state.params = Object.assign({}, state.params, s.params);
+        await loadAudioBlob(s.blob, s.name, { chunks: s.chunks, activeChunkIndex: s.activeChunkIndex });
+      };
+      $("#restoreDismiss").onclick = ()=> hideRestore();
+    }
+
+    // ===== Wake Lock: schermo acceso durante l'ascolto =====
+    let wakeLock = null;
+    async function requestWakeLock(){
+      try{ if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); }catch(e){}
+    }
+    function releaseWakeLock(){ try{ wakeLock && wakeLock.release && wakeLock.release(); }catch(e){} wakeLock = null; }
+    audio.addEventListener("play", requestWakeLock);
+    audio.addEventListener("pause", ()=>{ if (!focus._waiting) releaseWakeLock(); });
+    document.addEventListener("visibilitychange", ()=>{ if (document.visibilityState==="visible" && !audio.paused) requestWakeLock(); });
+
+    // Ridisegna la waveform al ridimensionamento
+    window.addEventListener("resize", debounce(drawWave, 150));
+
+    // Init
+    applySensitivity(state.sensitivity);
+    loadPrefs();
+    syncFocusUI();
+    drawWave();
+    maybeOfferRestore();
+  </script>
+</body>
+</html>
